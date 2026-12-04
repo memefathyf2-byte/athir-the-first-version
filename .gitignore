@@ -1,0 +1,4 @@
+*.o
+*.elf
+PARAM.SFO
+athir_strip.elf
