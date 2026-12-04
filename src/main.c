@@ -144,11 +144,11 @@ static void draw_title(int ending,int lost,int shards) {
 
 int main(void) {
     SceCtrlData pad;
-    static const float shardX[3]={-2.0f,2.2f,0.0f}, shardZ[3]={-6.5f,-9.5f,-13.0f};
+    static const float shardX[3]={-2.5f,2.4f,0.0f}, shardZ[3]={-1.8f,-3.2f,1.5f};
     int shardTaken[3]={0,0,0},pulseTimer=0,pulseCooldown=0,frame=0,shardCount=0;
     int gameState=0,crossWasDown=0,triangleWasDown=0,squareWasDown=0;
     int enemyHP=3,playerHP=3,attackTimer=0,attackCooldown=0,damageCooldown=0;
-    float enemyX=0.0f,enemyZ=-5.2f;
+    float enemyX=0.0f,enemyZ=-4.1f;
     char progress[4]={'0','/','3','\0'};
     float py=0.0f;
     sceGuInit();
@@ -177,7 +177,7 @@ int main(void) {
             sceGuDisable(GU_DEPTH_TEST);draw_title(gameState==2||gameState==3,gameState==3,shardCount);sceGuEnable(GU_DEPTH_TEST);
             sceGuFinish();sceGuSync(0,0);sceDisplayWaitVblankStart();sceGuSwapBuffers();
             if(crossPressed||(pad.Buttons&PSP_CTRL_START)) {
-                if(gameState==2||gameState==3){px=0;pz=0;vy=0;py=0;grounded=1;shardCount=0;pulseTimer=0;pulseCooldown=0;enemyHP=3;playerHP=3;enemyX=0;enemyZ=-5.2f;for(int i=0;i<3;i++)shardTaken[i]=0;}
+                if(gameState==2||gameState==3){px=0;pz=0;vy=0;py=0;grounded=1;shardCount=0;pulseTimer=0;pulseCooldown=0;enemyHP=3;playerHP=3;enemyX=0;enemyZ=-4.1f;for(int i=0;i<3;i++)shardTaken[i]=0;}
                 gameState=1;
             }
             continue;
@@ -193,11 +193,12 @@ int main(void) {
         if(mz>1.0f)mz=1.0f;
         if(mz< -1.0f)mz= -1.0f;
         if(mx!=0.0f || mz!=0.0f) { float speed=(pad.Buttons&PSP_CTRL_R1)?0.12f:0.075f; px+=mx*speed; pz+=mz*speed; }
-        /* Keep the player inside the first playable shrine area. */
+        /* Apartment walls and the closed front door bound the first chapter. */
         if(px>3.2f)px=3.2f;
         if(px< -3.2f)px= -3.2f;
         if(pz>2.0f)pz=2.0f;
         if(pz< -14.2f)pz= -14.2f;
+        if(enemyHP>0&&pz< -4.45f)pz= -4.45f;
         if(crossPressed&&grounded){vy=0.19f;grounded=0;}
         if(!grounded){vy-=0.012f;}
         if(!grounded){py+=vy;if(py<=0){py=0;vy=0;grounded=1;}}
@@ -214,8 +215,8 @@ int main(void) {
             if(enemyHP>0&&dist<2.35f&&dz<0.7f)enemyHP--;
         }
         float edx=px-enemyX,edz=(pz-0.45f)-enemyZ,enemyDist=sqrtf(edx*edx+edz*edz);
-        if(enemyHP>0&&enemyDist>0.95f&&enemyDist<8.0f){enemyX+=(edx/enemyDist)*0.018f;enemyZ+=(edz/enemyDist)*0.018f;}
-        if(enemyHP>0&&enemyDist<1.0f&&damageCooldown==0){playerHP--;damageCooldown=65;if(playerHP<=0)gameState=3;}
+        if(enemyHP>0&&shardCount==3&&enemyDist>0.95f&&enemyDist<8.0f){enemyX+=(edx/enemyDist)*0.018f;enemyZ+=(edz/enemyDist)*0.018f;}
+        if(enemyHP>0&&shardCount==3&&enemyDist<1.0f&&damageCooldown==0){playerHP--;damageCooldown=65;if(playerHP<=0)gameState=3;}
         if(pulseStarted&&enemyHP>0&&enemyDist<4.2f)enemyHP--;
         frame++;
         for(int i=0;i<3;i++)if(!shardTaken[i]){
@@ -230,45 +231,54 @@ int main(void) {
         sceGumLookAt(&eye,&center,&(ScePspFVector3){0,1,0});
         sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
         sceGuDisable(GU_TEXTURE_2D);
-        /* Broken shrine floor: broad stone slabs and scattered rubble, not a debug grid. */
-        cube(0,-0.52f,-2,12,0.35f,14,0xff30252f);
-        cube(-1.8f,-0.13f,-1.0f,1.2f,0.025f,0.62f,0xff493844);
-        cube(1.5f,-0.13f,-2.4f,1.1f,0.025f,0.70f,0xff40313e);
-        cube(-3.2f,-0.13f,-4.8f,0.8f,0.025f,0.48f,0xff493944);
-        cube(3.0f,-0.13f,-5.2f,0.95f,0.025f,0.55f,0xff40313e);
-        cube(-2.4f,-0.12f,2.0f,0.72f,0.03f,0.50f,0xff4b3a43);
-        cube(2.2f,-0.12f,1.7f,0.65f,0.03f,0.42f,0xff42323d);
-        /* A blood moon and layered silhouettes establish a dark-fantasy horizon. */
-        ellipsoid(0,6.0f,-17.0f,1.35f,1.35f,0.20f,0xff694856);
-        cube(-5.8f,0.7f,-9.0f,0.42f,1.0f,0.55f,0xff382b3a);
-        cube(5.8f,0.9f,-10.0f,0.5f,1.2f,0.6f,0xff382b3a);
-        /* Ruined shrine columns with stepped bases and fractured capitals. */
-        cube(-4.4f,-0.05f,-4.0f,0.62f,0.14f,0.66f,0xff574456);
-        cube(-4.4f,1.35f,-4.0f,0.32f,1.25f,0.36f,0xff514153);
-        cube(-4.4f,2.7f,-4.0f,0.55f,0.16f,0.52f,0xff827080);
-        cube(-4.0f,2.95f,-4.15f,0.24f,0.12f,0.20f,0xff9a8290);
-        cube(4.4f,-0.05f,-4.5f,0.64f,0.14f,0.68f,0xff554151);
-        cube(4.4f,1.7f,-4.5f,0.30f,1.7f,0.36f,0xff4b3b50);
-        cube(4.4f,3.55f,-4.5f,0.56f,0.15f,0.53f,0xff89758a);
-        cube(4.0f,3.78f,-4.35f,0.25f,0.10f,0.18f,0xffa08b9a);
-        cube(-3.6f,0.75f,-7.0f,0.24f,1.0f,0.28f,0xff392b41);
-        cube(3.7f,0.9f,-7.5f,0.26f,1.15f,0.30f,0xff403148);
-        cube(-3.6f,1.83f,-7.0f,0.40f,0.10f,0.38f,0xff675568);
-        cube(3.7f,2.02f,-7.5f,0.42f,0.10f,0.40f,0xff665267);
-        /* Small ember braziers add warm points of light to the cold ruins. */
-        cube(-2.7f,0.12f,-5.5f,0.16f,0.38f,0.16f,0xff625064);
-        cube(2.7f,0.12f,-5.8f,0.16f,0.38f,0.16f,0xff625064);
-        ellipsoid(-2.7f,0.62f,-5.5f,0.20f,0.28f,0.20f,0xffd07745);
-        ellipsoid(2.7f,0.62f,-5.8f,0.20f,0.28f,0.20f,0xffd07745);
-        /* The wraith patrols the shrine and presses the player. */
+        /* First-night apartment: floor, cracked walls, furniture and the front door. */
+        cube(0,-0.52f,-3.0f,8.8f,0.35f,5.6f,0xff302934);
+        cube(0,-0.13f,-2.1f,2.2f,0.025f,1.35f,0xff493a43);
+        cube(-4.0f,1.45f,-2.5f,0.18f,1.6f,3.6f,0xff433642);
+        cube(4.0f,1.45f,-2.5f,0.18f,1.6f,3.6f,0xff433642);
+        cube(-2.55f,1.42f,-5.7f,1.45f,1.45f,0.22f,0xff554452);
+        cube(2.55f,1.42f,-5.7f,1.45f,1.45f,0.22f,0xff554452);
+        cube(0,2.85f,-5.7f,1.25f,0.22f,0.22f,0xff554452);
+        cube(-1.10f,1.25f,-5.56f,0.08f,1.3f,0.12f,0xffa17650);
+        cube(1.10f,1.25f,-5.56f,0.08f,1.3f,0.12f,0xffa17650);
+        cube(0,2.53f,-5.56f,1.18f,0.08f,0.12f,0xffa17650);
+        cube(0,1.25f,-5.62f,1.0f,1.20f,0.10f,(enemyHP<=0&&shardCount==3)?0xff263440:0xff60494a);
+        cube(0.70f,1.20f,-5.48f,0.055f,0.08f,0.04f,0xffd6aa58);
+        /* Living-room silhouettes make the scale read as an actual home. */
+        cube(-2.75f,0.32f,-1.3f,0.78f,0.30f,0.52f,0xff49404c);
+        cube(-2.75f,0.72f,-1.68f,0.78f,0.46f,0.14f,0xff574652);
+        cube(-3.28f,0.55f,-1.3f,0.14f,0.48f,0.52f,0xff62505a);
+        cube(-2.20f,0.55f,-1.3f,0.14f,0.48f,0.52f,0xff62505a);
+        cube(2.65f,0.48f,-3.15f,0.62f,0.08f,0.44f,0xff785c48);
+        cube(2.65f,0.24f,-3.15f,0.08f,0.24f,0.08f,0xff493a43);
+        cube(-3.96f,1.72f,-2.7f,0.04f,0.55f,0.78f,0xff45707c);
+        cube(-3.90f,1.72f,-2.7f,0.05f,0.66f,0.90f,0xff987b71);
+        /* Outside: a narrow ruined street, broken facades and a distant red moon. */
+        cube(0,-0.54f,-11.0f,9.0f,0.32f,6.0f,0xff292630);
+        cube(0,0.01f,-8.0f,0.12f,0.02f,3.2f,0xff736270);
+        ellipsoid(0,6.0f,-20.0f,1.35f,1.35f,0.20f,0xff694856);
+        cube(-6.2f,1.3f,-10.0f,0.55f,1.8f,1.4f,0xff382b3a);
+        cube(-6.2f,2.65f,-10.0f,0.56f,0.12f,1.4f,0xff806b78);
+        cube(6.0f,1.6f,-11.0f,0.62f,2.1f,1.5f,0xff40313e);
+        cube(6.0f,3.2f,-11.0f,0.62f,0.12f,1.5f,0xff89758a);
+        cube(-6.2f,0.0f,-10.0f,0.07f,0.35f,0.07f,0xff5e515f);
+        cube(-6.2f,0.55f,-10.0f,0.04f,0.25f,0.04f,0xffffbd75);
+        cube(6.0f,0.0f,-11.0f,0.07f,0.35f,0.07f,0xff5e515f);
+        cube(6.0f,0.55f,-11.0f,0.04f,0.25f,0.04f,0xffffbd75);
+        cube(-2.0f,-0.12f,-9.0f,0.72f,0.16f,0.34f,0xff594955);
+        cube(2.1f,-0.12f,-11.7f,0.85f,0.18f,0.32f,0xff594955);
+        /* The neighbor mimic waits by the door until all three aura fragments are found. */
         if(enemyHP>0){
             float enemyBob=sinf((float)frame*0.12f)*0.07f;
-            ellipsoid(enemyX,0.76f+enemyBob,enemyZ,0.34f,0.55f,0.30f,0xff493346);
-            ellipsoid(enemyX,1.40f+enemyBob,enemyZ,0.27f,0.30f,0.26f,0xff362637);
-            cube(enemyX-0.20f,1.62f+enemyBob,enemyZ,0.08f,0.18f,0.08f,0xff8a6576);
-            cube(enemyX+0.20f,1.62f+enemyBob,enemyZ,0.08f,0.18f,0.08f,0xff8a6576);
-            ellipsoid(enemyX-0.11f,1.43f+enemyBob,enemyZ+0.22f,0.045f,0.04f,0.025f,0xffff657b);
-            ellipsoid(enemyX+0.11f,1.43f+enemyBob,enemyZ+0.22f,0.045f,0.04f,0.025f,0xffff657b);
+            tapered(enemyX,0.90f+enemyBob,enemyZ,0.42f,0.26f,0.82f,0.31f,0xff493346);
+            ellipsoid(enemyX,1.62f+enemyBob,enemyZ,0.27f,0.31f,0.25f,0xff362637);
+            cube(enemyX-0.20f,1.68f+enemyBob,enemyZ,0.08f,0.22f,0.08f,0xff8a6576);
+            cube(enemyX+0.20f,1.68f+enemyBob,enemyZ,0.08f,0.22f,0.08f,0xff8a6576);
+            ellipsoid(enemyX,1.62f+enemyBob,enemyZ+0.20f,0.16f,0.19f,0.05f,0xff17131d);
+            ellipsoid(enemyX-0.09f,1.64f+enemyBob,enemyZ+0.245f,0.035f,0.028f,0.018f,0xffff657b);
+            ellipsoid(enemyX+0.09f,1.64f+enemyBob,enemyZ+0.245f,0.035f,0.028f,0.018f,0xffff657b);
+            ellipsoid(enemyX-0.42f,1.05f+enemyBob,enemyZ,0.12f,0.28f,0.12f,0xff362637);
+            ellipsoid(enemyX+0.42f,1.05f-enemyBob,enemyZ,0.12f,0.28f,0.12f,0xff362637);
         }
         /* Collectible memory shards; the echo pulse helps reveal nearby ones. */
         for(int i=0;i<3;i++)if(!shardTaken[i]){
@@ -277,35 +287,62 @@ int main(void) {
             ellipsoid(shardX[i],shardY,shardZ[i],0.08f,0.25f,0.08f,0xffb4fff2);
         }
         if(pulseTimer>0){float r=0.65f+(42-pulseTimer)*0.105f;draw_ring(px,pz,r,0xff59e7e8);}
-        /* Atheer: low-poly hood, layered mantle, tapered coat, arms and boots. */
-        float moving=(mx!=0.0f||mz!=0.0f)?1.0f:0.0f,bob=moving*sinf((float)frame*0.28f)*0.045f;
-        float stride=moving*sinf((float)frame*0.28f)*0.11f;
-        tapered(px,0.88f+py+bob,pz,0.43f,0.27f,0.70f,0.27f,0xff354f72);
-        cube(px,1.35f+py+bob,pz+0.02f,0.32f,0.34f,0.25f,0xff426b91);
-        ellipsoid(px,1.70f+py+bob,pz,0.23f,0.27f,0.22f,0xffc78e74);
-        ellipsoid(px,1.78f+py+bob,pz+0.08f,0.25f,0.26f,0.20f,0xff252033);
-        cube(px,1.93f+py+bob,pz+0.03f,0.27f,0.08f,0.24f,0xff292335);
-        ellipsoid(px-0.39f,1.32f+py+bob,pz,0.13f,0.20f,0.14f,0xff547694);
-        ellipsoid(px+0.39f,1.32f+py+bob,pz,0.13f,0.20f,0.14f,0xff547694);
-        cube(px,0.63f+py+bob,pz+0.27f,0.34f,0.065f,0.035f,0xffd6aa58);
-        cube(px-0.18f,0.08f+py+stride,pz,0.17f,0.15f,0.28f,0xff29243a);
-        cube(px+0.18f,0.08f+py-stride,pz,0.17f,0.15f,0.28f,0xff29243a);
-        cube(px,1.18f+py+bob,pz+0.285f,0.07f,0.22f,0.025f,0xffd6aa58);
-        cube(px+0.62f,1.05f+py+bob,pz+0.12f,0.055f,0.40f,0.055f,0xffb9d7e4);
-        if(attackTimer>0)ellipsoid(px,1.10f+py+bob,pz-0.60f,0.54f,0.22f,0.14f,0xff65dce5);
+        /* Atheer foundation model: layered coat, silver hair, aura crest and animated limbs. */
+        float moving=(mx!=0.0f||mz!=0.0f)?1.0f:0.0f;
+        float run=(pad.Buttons&PSP_CTRL_R1)?1.0f:0.0f;
+        float cycle=(float)frame*(run>0.5f?0.42f:0.28f);
+        float bob=sinf((float)frame*0.055f)*0.018f+moving*sinf(cycle)*0.055f+(grounded?0.0f:0.025f);
+        float stride=moving*sinf(cycle)*0.16f;
+        float armSwing=moving*cosf(cycle)*0.18f;
+        float attackSwing=attackTimer>0?sinf((float)(9-attackTimer)*0.36f)*0.22f:0.0f;
+        float torsoY=1.30f+py+bob;
+        tapered(px,0.91f+py+bob,pz,0.42f,0.25f,0.72f,0.27f,0xff283d59);
+        tapered(px,1.12f+py+bob,pz+0.02f,0.36f,0.30f,0.42f,0.23f,0xff354f72);
+        cube(px,torsoY,pz+0.025f,0.32f,0.33f,0.24f,0xff426b91);
+        ellipsoid(px,1.69f+py+bob,pz,0.22f,0.25f,0.21f,0xffc78e74);
+        ellipsoid(px,1.78f+py+bob,pz+0.09f,0.255f,0.265f,0.19f,0xffe5e0d8);
+        /* Silver back locks and black underlayer keep Atheer's silhouette recognizable. */
+        ellipsoid(px-0.20f,1.65f+py+bob,pz+0.12f,0.075f,0.22f,0.12f,0xffd9e1e6);
+        ellipsoid(px+0.19f,1.62f+py+bob,pz+0.13f,0.075f,0.23f,0.12f,0xffe9edf0);
+        tapered(px-0.13f,1.91f+py+bob,pz+0.02f,0.10f,0.015f,0.20f,0.10f,0xfff2f0e8);
+        tapered(px+0.02f,1.96f+py+bob,pz+0.02f,0.10f,0.015f,0.21f,0.10f,0xffdce2e8);
+        cube(px,1.47f+py+bob,pz-0.19f,0.20f,0.045f,0.035f,0xff252033);
+        cube(px,1.07f+py+bob,pz+0.255f,0.27f,0.16f,0.035f,0xff263b54);
+        /* Aura disc fragments on the chest echo the three colors described in the novel. */
+        ellipsoid(px-0.11f,1.38f+py+bob,pz+0.285f,0.055f,0.07f,0.025f,0xfff0eee5);
+        ellipsoid(px,1.38f+py+bob,pz+0.30f,0.055f,0.07f,0.025f,0xff62db9a);
+        ellipsoid(px+0.11f,1.38f+py+bob,pz+0.285f,0.055f,0.07f,0.025f,0xff55b7ed);
+        ellipsoid(px-0.40f,torsoY+armSwing,pz,0.14f,0.22f,0.14f,0xff547694);
+        ellipsoid(px-0.43f,0.97f+py+bob-armSwing,pz+0.04f,0.12f,0.20f,0.13f,0xff354f72);
+        ellipsoid(px+0.40f,torsoY-armSwing+attackSwing,pz,0.14f,0.22f,0.14f,0xff547694);
+        ellipsoid(px+0.43f,0.97f+py+bob+armSwing-attackSwing,pz+0.04f,0.12f,0.20f,0.13f,0xff354f72);
+        cube(px,0.63f+py+bob,pz+0.27f,0.32f,0.055f,0.035f,0xffd6aa58);
+        cube(px-0.18f,0.31f+py+stride,pz,0.14f,0.27f,0.15f,0xff283044);
+        cube(px+0.18f,0.31f+py-stride,pz,0.14f,0.27f,0.15f,0xff283044);
+        cube(px-0.18f,0.08f+py+stride,pz+0.06f,0.17f,0.10f,0.27f,0xff181a25);
+        cube(px+0.18f,0.08f+py-stride,pz+0.06f,0.17f,0.10f,0.27f,0xff181a25);
+        cube(px,1.18f+py+bob,pz+0.29f,0.055f,0.20f,0.035f,0xffd6aa58);
+        /* A steel blade and a short-lived arc make attacks readable in motion. */
+        cube(px+0.59f,1.15f+py+bob-attackSwing,pz-0.04f,0.055f,0.38f,0.06f,0xffb9d7e4);
+        cube(px+0.59f,1.52f+py+bob-attackSwing,pz-0.04f,0.08f,0.06f,0.075f,0xffd6aa58);
+        if(attackTimer>0)ellipsoid(px,1.12f+py+bob,pz-0.48f,0.62f,0.18f,0.12f,0xff65dce5);
         /* Minimal high-contrast HUD: shard progress and pulse charge. */
         sceGuDisable(GU_DEPTH_TEST);
         quad2d(12,12,164,62,0xff171321);
-        draw_text("SHARDS",18,18,2,0xffd4c9d5);
+        draw_text("MEMORY",18,18,2,0xffd4c9d5);
         progress[0]=(char)('0'+shardCount);
         draw_text(progress,112,18,2,0xffffd58a);
         for(int i=0;i<3;i++)diamond2d(30.0f+(float)i*23.0f,48.0f,6.0f,shardTaken[i]?0xffffc66a:0xff625b69);
         quad2d(112,44,150,51,0xff302535);
         quad2d(112,44,112+38*(float)(pulseCooldown==0?1:1-(float)pulseCooldown/150.0f),51,0xff42d6dd);
-        draw_text("WRAITH",365,14,2,0xffd4c9d5);
+        draw_text("MIMIC",374,14,2,0xffd4c9d5);
         for(int i=0;i<3;i++)diamond2d(404.0f+(float)i*18.0f,38.0f,5.5f,i<enemyHP?0xffff657b:0xff625b69);
         for(int i=0;i<3;i++)diamond2d(404.0f+(float)i*18.0f,56.0f,5.5f,i<playerHP?0xff67d8c6:0xff625b69);
         if(enemyHP>0){quad2d(332,70,460,76,0xff302535);quad2d(332,70,332+128*(float)enemyHP/3.0f,76,0xffff657b);}
+        quad2d(72,236,408,264,0xdd171321);
+        if(shardCount<3)draw_text("SEARCH THE APARTMENT",126,246,2,0xffffd58a);
+        else if(enemyHP>0)draw_text("DO NOT TRUST THE VOICE",114,246,2,0xffff8a93);
+        else draw_text("THE STREET IS OPEN",146,246,2,0xff6ee6d8);
         sceGuEnable(GU_DEPTH_TEST);
         sceGuFinish(); sceGuSync(0,0); sceDisplayWaitVblankStart(); sceGuSwapBuffers();
     }
